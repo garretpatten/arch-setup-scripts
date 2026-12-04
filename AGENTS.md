@@ -4,11 +4,16 @@ Arch Linux provisioning scripts under `src/scripts/`: Omarchy-style per-app inst
 scripts, orchestrated by `master.sh`, `run-install.sh`, and `run-config.sh`.
 `run-install.sh` accepts `cli` (CLI-only) or `all` (CLI + desktop/native); npm
 shortcuts are `npm run install:cli`, `npm run install:all`, `npm run config`, and
-`npm run all`. The `src/dotfiles` submodule is maintained separately. **Never edit,
-commit, or bump `src/dotfiles` from this repo** unless the user explicitly asks.
-Consume it read-only via `link_dotfiles_xdg_config_dirs` in `config/dotfiles.sh`
-(symlinks each `src/dotfiles/config/<app>/` under `~/.config/`) and targeted file copies.
-`run-config.sh` and `master.sh` initialize/update submodules before running config.
+`npm run all`. Dotfiles are consumed read-only via `link_dotfiles_xdg_config_dirs` in
+`config/dotfiles.sh`, the `opencode`/`ghostty` hybrids, and the manifest's link and
+copy entries; all resolve their source with `dotfiles_root`, which ensures a proper
+clone of the dotfiles repository at `~/Projects/dotfiles` (cloned on demand from the
+canonical URL). `~/.config` symlinks and home-file links/copies must point at that
+clone — **never** at a nested copy of the dotfiles files inside this repository.
+`run-config.sh` and `master.sh` ensure the dotfiles clone before running config.
+Project repositories are cloned into `~/Projects` by `dev/projects.sh`, which
+delegates to the existing `git-scripts/clone-all.sh` from `garretpatten/system-scripts`
+(bootstrapped on demand) rather than maintaining its own repository list.
 
 ## Repository standards
 
@@ -38,19 +43,17 @@ metadata, CI and quality, and exceptions.
 - For a full compliance review, use the `github-audit` skill, which audits a repository
   against these standards and reports numbered findings.
 
-## Dotfiles submodule
+## Dotfiles clone
 
-`src/dotfiles/` is a **Git submodule** pinned to a commit of
-[garretpatten/dotfiles](https://github.com/garretpatten/dotfiles).
-Never edit files inside `src/dotfiles/` directly in this repository.
+Dotfiles come from the standalone clone of
+[garretpatten/dotfiles](https://github.com/garretpatten/dotfiles) at
+`~/Projects/dotfiles`; this repository carries no copy of them. Never vendor dotfiles
+files here or point a `$HOME` symlink anywhere but the clone.
 
-If a dotfiles change is needed:
-
-1. Make the change in the `dotfiles` repository and push it.
-2. In this repository, update the submodule:
-   `cd src/dotfiles && git pull origin master && cd ../..`
-3. Commit the submodule pointer change:
-   `git add src/dotfiles && git commit -m "Bump dotfiles submodule"`
+If a dotfiles change is needed, make it in the `dotfiles` repository and push it;
+machines pick it up by pulling the clone (links follow it, copy-if-missing files keep
+the machine's current copy). Tests model the clone with fixtures at a sandboxed
+`~/Projects/dotfiles` and local seed repositories — no network.
 
 ## Before you finish
 
@@ -96,7 +99,7 @@ tool. Run the relevant tools when you touch those file types:
 ```bash
 npm ci
 npx prettier --check .
-npx markdownlint-cli2 "**/*.md" "#node_modules" "#src/dotfiles/node_modules"
+npx markdownlint-cli2 "**/*.md" "#node_modules"
 yamllint .github .yamllint .markdownlint.yaml
 ```
 
@@ -106,7 +109,9 @@ and editorconfig-checker on every changed file because this repo has an `.editor
 
 ### Test workflow
 
-`.github/workflows/test-runner.yaml` runs four jobs in `archlinux:base-devel` Docker:
+`.github/workflows/test-runner.yaml` runs a `unit-tests` job (bats, `tests/`; locally
+`scripts/install-bats.sh` then `npm run test:shell`) plus four jobs in
+`archlinux:base-devel` Docker:
 
 - `test-cli`: `run-install.sh cli` → `scripts/validate-installs-cli.sh`
 - `test-config`: `run-config.sh` → `scripts/validate-config-only.sh`
@@ -123,7 +128,8 @@ GNOME gsettings scripts no-op without an active GNOME session.
 | `src/scripts/lib/run.sh`                                    | `run_script` helper (forwards extra args)               |
 | `src/scripts/lib/gnome-session.sh`                          | Skip GNOME config when not on GNOME                     |
 | `src/scripts/lib/zsh-login.sh`                              | `.zshrc` pass-cli guard for provisioning                |
-| `src/scripts/lib/git-submodules.sh`                         | Initialize/update submodules before config              |
+| `src/scripts/lib/dotfiles-install.sh`                       | `dotfiles_root`, clone ensure, config linkers           |
+| `src/scripts/lib/projects.sh`                               | `run_clone_all` (delegates to system-scripts)           |
 | `src/scripts/lib/package-install.sh`                        | `install_pacman_packages_from_file` / AUR helpers       |
 | `src/scripts/lib/package-maintain.sh`                       | pacman sync/cleanup helpers                             |
 | `src/scripts/install/all.sh`                                | Full install orchestrator (`--cli` for CLI-only)        |

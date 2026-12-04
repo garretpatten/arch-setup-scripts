@@ -33,7 +33,7 @@ body:
         - install/ (pacman, AUR, installers, clones)
         - config/ (GNOME, dotfiles, UFW posture)
         - docs / tooling / CI
-        - submodule dotfiles consumed here
+        - dotfiles clone (~/Projects/dotfiles) consumed here
       default: 0
 
   - type: textarea

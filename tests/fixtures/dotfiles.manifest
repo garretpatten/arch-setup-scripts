@@ -1,0 +1,4 @@
+# kind args...; see src/scripts/config/dotfiles.manifest for the formats
+file git/gitconfig ~/.gitconfig
+file shell/zshrc ~/.zshrc
+link git/gitconfig ~/.gitconfig-link
