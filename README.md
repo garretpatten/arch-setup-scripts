@@ -12,7 +12,7 @@ orchestrated by `master.sh`.
 npm run all             # install + config
 npm run install:cli     # CLI-only install
 npm run install:all     # full install (CLI + desktop/native)
-npm run config          # config only (ensures submodules are up to date)
+npm run config          # config only (ensures the dotfiles clone exists)
 ```
 
 Direct bash equivalents (from `src/scripts/`):
@@ -94,7 +94,10 @@ when pacman lists are not enough.
 ### Development (`install/dev/`)
 
 Node.js, nvm, Docker, rustup, Solargraph gem, Semgrep, Vue CLI, Cursor Agent CLI,
-Ollama, language servers.
+Ollama, language servers. `install/dev/projects.sh` clones every non-archived
+`garretpatten` repository (including `dotfiles`) into `~/Projects` by delegating to
+`git-scripts/clone-all.sh` from `garretpatten/system-scripts` (bootstrapped on demand);
+set `GITHUB_TOKEN` to include private repositories.
 
 ### Preflight & post-install
 
@@ -120,9 +123,14 @@ These are **not** provisioned by this repo (remove from old notes or other dotfi
 
 ## Configuration (`src/scripts/config/`)
 
-Symlinks and settings from `src/dotfiles` (submodule, read-only): `config/dotfiles.sh`
-symlinks each `config/<app>/` tree under `~/.config/` (including `zsh/` for OS-specific
-shell snippets); copies for shell home files and VS Code: settings. Covers Neovim, btop,
+Symlinks and settings from the dotfiles clone at `~/Projects/dotfiles` (read-only; cloned
+on demand from `garretpatten/dotfiles`): `config/dotfiles.sh` symlinks each `config/<app>/`
+tree under `~/.config/` (including `zsh/` for OS-specific shell snippets), except the
+`opencode` and `ghostty` hybrids (real directories with per-entry links and a generated
+Ghostty entry). Home files (`.zshrc`, `.zshenv`, `.vimrc`, `.npmrc`,
+`.cargo/config.toml`) are symlinked into the clone; `.bashrc` and VS Code settings are
+copied if missing; a stale `~/.tmux.conf` shim is backed up so tmux reads
+`~/.config/tmux/tmux.conf`. Covers Neovim, btop,
 fastfetch, Kitty/Alacritty/Ghostty, Git, GNOME gsettings (skipped in CI without a GNOME
 session), UFW defaults and rules (LocalSend, Docker DNS, ufw-docker), home directory layout.
 
